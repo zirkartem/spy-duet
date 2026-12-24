@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10262b">
+<title>Spy Duet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#10262b;--bg2:#173840;--ink:#f3ecdc;--mute:#9fb7b4;--card:#efe5cf;--cardink:#1d2a2c;--agent:#2e9a58;--agentd:#1f6e3e;--sin:#121414;--by:#c7a063;--acc:#ff6a43;--line:#2a4d55}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--bg2);font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#1b0d07}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:#0b1c20;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 12px;font-size:16px}
+.app{max-width:640px;margin:0 auto;padding:10px 10px 18px;display:flex;flex-direction:column;gap:10px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{display:flex;align-items:center;gap:10px}
+header h1{font:400 24px/1.05 "Archivo Black",Archivo,sans-serif;margin:0;letter-spacing:.5px;flex:1}
+header h1 small{display:block;font:600 12px Archivo,sans-serif;color:var(--mute);letter-spacing:0}
+#net{font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;background:#3a5a60;white-space:nowrap}
+#net.ok{background:var(--agent)}#net.bad{background:#7a3324}
+#menuBtn{width:44px;padding:0;font-size:20px}
+.hud{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.hud div{background:var(--bg2);border-radius:12px;padding:6px 10px}
+.hud b{display:block;font:400 20px/1.1 "Archivo Black",sans-serif}
+.hud span{font-size:12px;color:var(--mute)}
+#dots{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap}
+#dots i{width:9px;height:9px;border-radius:50%;background:var(--acc)}
+#dots i.u{background:#3a5a60}
+
+#clueBar{background:var(--card);color:var(--cardink);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;min-height:56px}
+#clueBar .t{flex:1;font-weight:600}
+#clueBar .w{font:400 22px/1.1 "Archivo Black",sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+#clueBar .n{font:400 26px "Archivo Black",sans-serif;background:var(--cardink);color:var(--card);border-radius:10px;min-width:44px;text-align:center;padding:2px 8px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;user-select:none;-webkit-user-select:none}
+.c{position:relative;aspect-ratio:1/0.78;border-radius:10px;background:var(--card);color:var(--cardink);display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 3px;font-weight:700;text-transform:uppercase;line-height:1.05;box-shadow:0 3px 0 #b9ab8d;transition:transform .12s,background .2s;overflow:hidden;min-height:0;border:0;width:100%}
+.c span{position:relative;z-index:1;overflow-wrap:anywhere;hyphens:auto}
+.c:disabled{opacity:1;cursor:default}
+.c.sel{outline:3px solid var(--acc);transform:translateY(-2px)}
+.c.ag{background:var(--agent);color:#fff;box-shadow:0 3px 0 var(--agentd)}
+.c.sin{background:var(--sin);color:#ff8a70;box-shadow:0 3px 0 #000}
+.c.dead{background:#8f8572;color:#3b352b;box-shadow:0 3px 0 #6b6353}
+.c .tags{position:absolute;left:3px;bottom:3px;display:flex;gap:2px;z-index:2}
+.c .tags i{font:700 9px/1 Archivo;font-style:normal;background:var(--by);color:#2a1d08;border-radius:4px;padding:2px 3px}
+.c .k{position:absolute;inset:0;border-radius:10px;pointer-events:none}
+.c .k.G{box-shadow:inset 0 0 0 5px var(--agent);background:rgba(46,154,88,.22)}
+.c .k.X{box-shadow:inset 0 0 0 5px var(--sin);background:rgba(0,0,0,.5)}
+.c .k.X~span,.c .k.X+span{color:#fff}
+.c .k.X::after{content:"☠";position:absolute;top:2px;right:4px;font-size:13px;color:#ff8a70}
+.c.ag .k,.c.sin .k{display:none}
+.c.kx{color:#f3ecdc}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+
+.panel{background:var(--bg2);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel p{margin:0;color:var(--mute)}
+.panel .big{color:var(--ink);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+#clueWord{flex:3 1 140px;text-transform:uppercase}
+#clueNum{flex:1 1 70px}
+#log{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:2px}
+
+.lobby{display:flex;flex-direction:column;gap:14px;padding-top:8vh}
+.lobby h2{font:400 34px/1.05 "Archivo Black",sans-serif;margin:0}
+.lobby .code{font:400 54px/1 "Archivo Black",sans-serif;letter-spacing:10px;background:var(--card);color:var(--cardink);border-radius:16px;text-align:center;padding:18px 0}
+.lobby input{text-transform:uppercase;letter-spacing:8px;font:400 28px "Archivo Black",sans-serif;text-align:center}
+.lobby .cards{display:flex;gap:6px}
+.lobby .cards span{flex:1;aspect-ratio:1/1.2;border-radius:10px;background:var(--card)}
+.lobby .cards span:nth-child(2){background:var(--agent)}.lobby .cards span:nth-child(4){background:var(--sin)}
+
+.sheet{position:fixed;inset:0;background:rgba(5,14,16,.82);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.sheet.open{display:flex}
+.sheet .in{background:var(--bg);border-top:3px solid var(--acc);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:92vh;overflow:auto;padding:16px 14px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.sheet h2{font:400 22px "Archivo Black",sans-serif;margin:0}
+.sheet h3{margin:0;font-size:15px}
+.sheet label{display:flex;align-items:center;gap:8px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.chk{display:flex;gap:8px;flex-wrap:wrap}
+.chk label{background:var(--bg2);border-radius:10px;padding:0 12px;min-height:44px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:var(--bg2);border-radius:12px;padding:8px 4px}
+.stats b{display:block;font:400 22px "Archivo Black",sans-serif}
+.stats span{font-size:12px;color:var(--mute)}
+#hist{display:flex;gap:4px;flex-wrap:wrap}
+#hist i{width:22px;height:22px;border-radius:6px;font:700 11px/22px Archivo;font-style:normal;text-align:center}
+#hist .w{background:var(--agent)}#hist .l{background:#5a2a20}
+textarea{width:100%;min-height:90px}
+.rules{font-size:14px;color:var(--mute);margin:0}
+.rules li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Lobby: host or join -->
+<section class="lobby" id="lobby">
+  <div class="cards"><span></span><span></span><span></span><span></span><span></span></div>
+  <h2>Spy Duet</h2>
+  <p class="rules">A word-spy game for two phones. One of you starts a game, the other joins with the code.</p>
+  <button class="pri" id="hostBtn">Start a game on this phone</button>
+  <div class="row"><input id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button id="joinBtn" style="flex:0 0 auto">Join</button></div>
+  <div id="hostWait" class="hidden">
+    <p class="rules">Tell your partner this code:</p>
+    <div class="code" id="codeBig">····</div>
+    <p class="rules" id="hostMsg">Waiting for your partner to join…</p>
+  </div>
+  <p class="rules" id="lobbyMsg"></p>
+</section>
+
+<!-- Game -->
+<section id="game" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+  <header>
+    <h1>Spy Duet<small id="who"></small></h1>
+    <span id="net">…</span>
+    <button id="menuBtn" aria-label="Menu">☰</button>
+  </header>
+  <div class="hud">
+    <div><span>Agents found</span><b id="hFound">–</b></div>
+    <div><span>Turns left</span><b id="hTurns">–</b><div id="dots"></div></div>
+    <div><span>Your agents left</span><b id="hMine">–</b></div>
+  </div>
+  <div id="clueBar"><div class="t">…</div></div>
+  <div class="board" id="board" aria-label="Word cards"></div>
+  <div class="legend"><span><i style="background:rgba(46,154,88,.5);box-shadow:inset 0 0 0 2px var(--agent)"></i>Your agent</span><span><i style="background:#111"></i>Your assassin ☠</span><span><i style="background:var(--by)"></i>Bystander already hit</span><span id="otherKeyWrap" class="hidden"><button id="otherKey" style="min-height:32px;padding:0 10px;font-size:12px">Show partner's key</button></span></div>
+  <div class="panel" id="action"></div>
+  <div id="log"></div>
+</section>
+
+<div class="sheet" id="menu"><div class="in">
+  <div class="row" style="align-items:center"><h2 style="flex:1">Game menu</h2><button id="closeMenu" style="flex:0 0 auto">Close</button></div>
+
+  <h3>New game</h3>
+  <div class="chk" id="langs">
+    <label><input type="checkbox" value="cs" checked> Čeština</label>
+    <label><input type="checkbox" value="en"> English</label>
+    <label><input type="checkbox" value="uk"> Українська</label>
+    <label><input type="checkbox" value="my"> Our words</label>
+  </div>
+  <p class="rules">Mixing languages works, but a word and its translation can then both turn up.</p>
+  <label>Turns <select id="diff"><option value="11">Easy · 11 turns</option><option value="9" selected>Normal · 9 turns</option><option value="7">Hard · 7 turns</option></select></label>
+  <button class="pri" id="newBtn">Start new game</button>
+  <p class="rules hidden" id="newWarn">A game is still running. Tap again to abandon it (it counts as a loss).</p>
+
+  <h3>Scoreboard</h3>
+  <div class="stats">
+    <div><b id="sW">0</b><span>Wins</span></div>
+    <div><b id="sL">0</b><span>Losses</span></div>
+    <div><b id="sS">0</b><span>Streak</span></div>
+    <div><b id="sB">–</b><span>Fastest win</span></div>
+  </div>
+  <div id="hist"></div>
+
+  <h3>Names</h3>
+  <div class="grid2"><input id="nA" maxlength="16" placeholder="Player 1 (host)"><input id="nB" maxlength="16" placeholder="Player 2"></div>
+  <button id="saveNames">Save names</button>
+
+  <h3>Our words</h3>
+  <p class="rules">Inside jokes, places, people: one per line or separated by commas. Tick "Our words" above to mix them in.</p>
+  <textarea id="myWords" placeholder="Břevnov&#10;Tallinn&#10;knedlík"></textarea>
+  <div class="row"><button id="saveWords">Save our words</button><span class="rules" id="wCount" style="align-self:center"></span></div>
+
+  <h3>Connection</h3>
+  <p class="rules" id="connInfo"></p>
+  <button id="leaveBtn">Leave and go back to the start</button>
+
+  <h3>How to play</h3>
+  <ul class="rules">
+    <li>You're one team. 15 of the 25 words are your agents. Find them all before the turns run out.</li>
+    <li>Each of you has a different secret key, shown on your own phone: 9 agents (green frame), 3 assassins (☠) and bystanders.</li>
+    <li>Take turns giving a clue: one word and a number. Your partner taps the words they think are <em>your</em> agents.</li>
+    <li>An agent: keep guessing as long as you like. A bystander: the turn ends. An assassin: you both lose.</li>
+    <li>After at least one guess the guesser may end the turn. Each turn uses one token.</li>
+    <li>When the turns run out it's sudden death: no clues, each of you guesses the other's agents. Any mistake loses.</li>
+    <li>A word green on both keys counts once. A tan tag marks a bystander already hit from that side.</li>
+  </ul>
+</div></div>
+
+<div class="sheet" id="confirmSheet"><div class="in">
+  <h2 id="cfTitle"></h2>
+  <div class="row"><button id="cfNo">Cancel</button><button class="pri" id="cfYes">Guess it</button></div>
+</div></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+const WORDS={
+en:"apple anchor angel arrow atlas avalanche axe badge ball balloon bank bark bat battery beach bear bed bee bell belt bench berry bike bird blade blanket block board boat bolt bomb bone book boot bottle bowl box brain branch bread bridge brush bubble bucket bug bulb button cabin cable cake camera camp candle cannon cap card carpet castle cat cave chain chair chalk check cheese chess chest chimney chip circle cliff clock cloud club coach coat code coin comb comet compass cookie copper cord corn court cow crane crash cross crown crystal cup curtain dance deck desert diamond dice disk doctor dog doll door dragon dream drill drum duck eagle egg engine eye fan feather fence field file film fire fish flag flame flute fog forest fork fountain fox frame frog game garden gas ghost giant glass glove goal gold grass guitar hammer hand harbor hat heart helmet hole honey hook horn horse hospital ice island jacket jam jet key king kite knife knight ladder lake lamp laser leaf lemon letter light line lion lock log magnet map mask match maze medal mirror moon mountain mouse mud nail needle net night note nut ocean oil orange organ owl paint palm pan paper park pass pen piano pilot pin pipe pirate pit plane plate pole pool port post pot pound press prince pumpkin queen rabbit radio rain ring river robot rock rocket roof root rope rose ruler sail salt sand saw scale school scissors screen seal shadow shark sheep shell ship shoe shop silk skate snake snow sock soldier spider spike spring square stadium stamp star station steam stick stone storm straw string sugar suit sun swan sword table tail tank tape tea temple tent thread throne ticket tiger tire toast tooth torch tower track train trap tree truck trumpet tube tunnel turtle umbrella vampire van violin volcano wagon wall watch wave web whale wheel whistle wind window wing wire witch wolf worm yard",
+cs:"jablko kotva anděl šíp lavina sekera odznak míč balón banka netopýr baterie pláž medvěd postel včela zvon pásek lavice kolo pták čepel deka prkno loď bomba kost kniha bota láhev miska krabice mozek větev chléb most štětec bublina kbelík brouk žárovka knoflík chata kabel dort fotoaparát svíčka dělo čepice karta koberec hrad kočka jeskyně řetěz židle křída sýr šachy truhla komín kruh útes hodiny mrak klub trenér kabát mince hřeben kometa kompas sušenka měď kukuřice soud kráva jeřáb kříž koruna krystal hrnek záclona tanec poušť diamant kostka doktor pes panenka dveře drak sen vrtačka buben kachna orel vejce motor oko vějíř pero plot pole film oheň ryba vlajka plamen flétna mlha les vidlička fontána liška rám žába hra zahrada plyn duch obr sklo rukavice gól zlato tráva kytara kladivo ruka přístav klobouk srdce helma díra med háček roh kůň nemocnice led ostrov bunda džem klíč král nůž rytíř žebřík jezero lampa laser list citron dopis světlo čára lev zámek poleno magnet mapa maska zápalka bludiště medaile zrcadlo měsíc hora myš bláto hřebík jehla síť noc nota ořech oceán olej pomeranč varhany sova barva palma pánev papír park klavír pilot špendlík dýmka pirát letadlo talíř tyč bazén pošta hrnec princ dýně královna králík rádio déšť prsten řeka robot skála raketa střecha kořen lano růže pravítko plachta sůl písek pila váha škola nůžky obrazovka tuleň stín žralok ovce mušle obchod hedvábí brusle had sníh ponožka voják pavouk jaro náměstí stadion známka hvězda nádraží pára hůl kámen bouře sláma provázek cukr oblek slunce labuť meč stůl ocas tank páska čaj chrám stan nit trůn lístek tygr pneumatika topinka zub pochodeň věž vlak past strom náklaďák trubka tunel želva deštník upír housle sopka vůz zeď vlna pavučina velryba píšťalka vítr okno křídlo drát čarodějnice vlk červ dvůr knedlík hokejka pivo rohlík tramvaj",
+uk:"яблуко якір ангел стріла лавина сокира значок м'яч банк кажан батарея пляж ведмідь ліжко бджола дзвін пояс лавка велосипед птах лезо ковдра дошка човен бомба кістка книга чобіт пляшка миска коробка мозок гілка хліб міст пензель бульбашка відро жук лампочка ґудзик хатина кабель торт камера свічка гармата шапка карта килим замок кіт печера ланцюг стілець крейда сир шахи скриня димар коло скеля годинник хмара клуб тренер пальто монета гребінець комета компас печиво мідь кукурудза суд корова журавель хрест корона кристал чашка штора танець пустеля діамант кубик лікар собака лялька двері дракон сон дриль барабан качка орел яйце двигун око віяло перо паркан поле фільм вогонь риба прапор полум'я флейта туман ліс виделка фонтан лисиця рамка жаба гра сад газ привид велетень скло рукавиця гол золото трава гітара молоток рука гавань капелюх серце шолом діра мед гачок ріг кінь лікарня лід острів куртка варення ключ король ніж лицар драбина озеро лампа лазер лист лимон світло лінія лев магніт мапа маска сірник лабіринт медаль дзеркало місяць гора миша багно цвях голка сітка ніч нота горіх океан олія апельсин орган сова фарба пальма сковорідка папір парк піаніно пілот шпилька люлька пірат літак тарілка жердина басейн пошта горщик принц гарбуз королева кролик радіо дощ перстень річка робот камінь ракета дах корінь мотузка троянда лінійка вітрило сіль пісок пилка ваги школа ножиці екран тюлень тінь акула вівця мушля корабель крамниця шовк ковзан змія сніг шкарпетка солдат павук весна площа стадіон марка зірка вокзал пара палиця буря солома нитка цукор костюм сонце лебідь меч стіл хвіст танк стрічка чай храм намет трон квиток тигр шина тост зуб смолоскип вежа потяг пастка дерево вантажівка труба тунель черепаха парасолька вампір скрипка вулкан віз стіна хвиля павутина кит свисток вітер вікно крило дріт відьма вовк хробак подвір'я вареник борщ ключка"
+};
+
+for(const k in WORDS)WORDS[k]=[...new Set(WORDS[k].split(' ').filter(Boolean))];
+
+const $=id=>document.getElementById(id);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},json(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}};
+const other=s=>s==='A'?'B':'A';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const PREFIX='spyduet-x7-';
+const ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+// role: 'host' (Player 1, keeps the game) or 'guest' (Player 2)
+let role=LS.get('sd-role'),code=LS.get('sd-code');
+let seat=role==='guest'?'B':'A';
+// The host's copy is the real one; the guest gets it sent over.
+let G=null,S={w:0,l:0,streak:0,best:null,hist:[]},MY=[],NAMES={A:'',B:''};
+if(role==='host'){G=LS.json('sd-game',null);S=LS.json('sd-stats',S);MY=LS.json('sd-words',[]);NAMES=LS.json('sd-names',NAMES)}
+let peer=null,conn=null,connected=false,retryT=0;
+let sel=-1,abandonArmed=false,showOther=false;
+const nm=s=>(NAMES[s]||'').trim()||(s==='A'?'Player 1':'Player 2');
+
+// ---------- rules (run on the host) ----------
+const COMBO=[['G','G',3],['G','N',5],['G','X',1],['N','G',5],['X','G',1],['X','X',1],['X','N',1],['N','X',1],['N','N',7]];
+function makeKeys(){const cells=[];for(const [a,b,n] of COMBO)for(let i=0;i<n;i++)cells.push([a,b]);shuffle(cells);return{A:cells.map(c=>c[0]).join(''),B:cells.map(c=>c[1]).join('')}}
+const isAgent=(g,i)=>g.keys.A[i]==='G'||g.keys.B[i]==='G';
+const foundCount=g=>g.found.filter(Boolean).length;
+const leftFor=(g,s)=>[...g.keys[s]].filter((k,i)=>k==='G'&&!g.found[i]).length;
+const allFound=g=>g.found.every((f,i)=>f||!isAgent(g,i));
+const live=g=>g&&(g.status==='clue'||g.status==='guess'||g.status==='sudden');
+const logLine=(g,t)=>[t].concat(g.log||[]).slice(0,12);
+
+function pickWords(langs){
+  let pool=[];
+  for(const l of langs){if(l==='my')pool=pool.concat(MY);else if(WORDS[l])pool=pool.concat(WORDS[l])}
+  pool=[...new Set(pool.map(w=>w.trim()).filter(Boolean))];
+  if(pool.length<25)pool=[...new Set(pool.concat(WORDS.cs))];
+  const mine=langs.includes('my')?shuffle(MY.slice()).slice(0,Math.min(8,MY.length)):[];
+  const rest=shuffle(pool.filter(w=>!mine.includes(w)));
+  return shuffle(mine.concat(rest).slice(0,25));
+}
+function record(g,won){
+  const turns=g.timerMax-Math.max(0,g.timer);
+  const s={w:S.w||0,l:S.l||0,streak:S.streak||0,best:S.best??null,hist:(S.hist||[]).slice(0,19)};
+  if(won){s.w++;s.streak++;if(s.best==null||turns<s.best)s.best=turns}else{s.l++;s.streak=0}
+  s.hist=[{d:today(),r:won?'w':'l',t:turns}].concat(s.hist).slice(0,20);
+  S=s;
+}
+function endTurn(g,why){
+  const timer=g.timer-1;
+  const next={...g,timer,clue:null,guesses:0};
+  if(timer<=0){next.status='sudden';next.log=logLine(g,why+' · Out of turns: sudden death!');return next}
+  let giver=other(g.turn);
+  if(leftFor(g,giver)===0)giver=g.turn;
+  next.turn=giver;next.status='clue';
+  next.log=logLine(g,why+' · '+nm(giver)+' gives the next clue');
+  return next;
+}
+// One action from either player. Returns an error text, or nothing when it went through.
+function apply(a,actor){
+  const g=G;
+  if(a.type==='names'){NAMES={A:String(a.A||'').slice(0,16),B:String(a.B||'').slice(0,16)};return}
+  if(a.type==='words'){MY=(a.list||[]).map(String).slice(0,400);return}
+  if(a.type==='new'){
+    if(live(g)){record(g,false)}
+    const max=[7,9,11].includes(+a.max)?+a.max:9;
+    const first=g&&g.first==='A'?'B':'A';
+    G={round:(g?.round||0)+1,words:pickWords(a.langs||['cs']),keys:makeKeys(),found:Array(25).fill(false),by:{A:Array(25).fill(false),B:Array(25).fill(false)},
+      status:'clue',turn:first,first,clue:null,guesses:0,timer:max,timerMax:max,lost:null,log:[nm(first)+' gives the first clue']};
+    return;
+  }
+  if(!g)return 'No game running';
+  if(a.type==='clue'){
+    if(g.status!=='clue'||actor!==g.turn)return 'Not your turn to give a clue';
+    const w=String(a.w||'').trim().slice(0,24);if(!w)return 'Empty clue';
+    G={...g,status:'guess',clue:{w,n:String(a.n)},guesses:0,log:logLine(g,nm(actor)+': '+w.toUpperCase()+' · '+a.n)};return;
+  }
+  if(a.type==='end'){
+    if(g.status!=='guess'||actor!==other(g.turn)||!g.guesses)return 'You can end the turn after a guess';
+    G=endTurn(g,nm(actor)+' ended the turn');return;
+  }
+  if(a.type==='guess'){
+    const i=+a.i;if(!(i>=0&&i<25)||g.found[i])return 'Already revealed';
+    const word=g.words[i].toUpperCase();
+    if(g.status==='guess'){
+      const giver=g.turn;
+      if(actor!==other(giver))return 'Not your turn to guess';
+      if(g.by[giver][i])return 'Already a bystander for this clue giver';
+      const k=g.keys[giver][i];
+      if(k==='G'){
+        const found=g.found.slice();found[i]=true;
+        const next={...g,found,guesses:g.guesses+1,log:logLine(g,nm(actor)+' found '+word)};
+        if(allFound(next)){next.status='won';next.timer=g.timer-1;record(next,true)}
+        G=next;
+      }else if(k==='N'){
+        const by={A:g.by.A.slice(),B:g.by.B.slice()};by[giver][i]=true;
+        G=endTurn({...g,by},word+' was a bystander');
+      }else{
+        G={...g,status:'lost',lost:{i,why:'assassin'},log:logLine(g,word+' was an assassin! ☠')};record(G,false);
+      }
+      return;
+    }
+    if(g.status==='sudden'){
+      const k=g.keys[other(actor)][i];
+      if(k==='G'){
+        const found=g.found.slice();found[i]=true;
+        const next={...g,found,log:logLine(g,nm(actor)+' found '+word)};
+        if(allFound(next)){next.status='won';record(next,true)}
+        G=next;
+      }else{
+        G={...g,status:'lost',lost:{i,why:k==='X'?'assassin':'bystander'},log:logLine(g,word+(k==='X'?' was an assassin! ☠':' was a bystander: sudden death lost'))};record(G,false);
+      }
+      return;
+    }
+    return 'Not time to guess';
+  }
+}
+
+// ---------- network ----------
+function persist(){if(role!=='host')return;LS.set('sd-game',JSON.stringify(G));LS.set('sd-stats',JSON.stringify(S));LS.set('sd-words',JSON.stringify(MY));LS.set('sd-names',JSON.stringify(NAMES))}
+function broadcast(){if(role==='host'&&conn&&connected)try{conn.send({type:'state',G,S,MY,NAMES})}catch(e){}}
+function act(a){
+  if(role==='host'){const err=apply(a,'A');if(err){flash(err);return}persist();broadcast();render()}
+  else{if(!conn||!connected){flash('Not connected to '+nm('A')+' yet');return}try{conn.send({type:'act',a})}catch(e){flash('Could not send, reconnecting…')}}
+}
+function setNet(text,cls){const n=$('net');n.textContent=text;n.className=cls||'';$('connInfo').textContent=(role==='host'?'You host this game (code '+code+'). The game and scoreboard are kept on this phone.':'Joined game '+code+' hosted by '+nm('A')+'.')+' '+text+'.'}
+
+function wire(c){
+  c.on('open',()=>{
+    if(conn&&conn!==c)try{conn.close()}catch(e){}
+    conn=c;connected=true;setNet('Connected','ok');
+    if(role==='host'){$('hostMsg').textContent='Partner joined!';enterGame();broadcast()}
+    else c.send({type:'hello'});
+    render();
+  });
+  c.on('data',m=>{
+    if(!m||typeof m!=='object')return;
+    if(role==='host'){
+      if(m.type==='hello')broadcast();
+      if(m.type==='act'){const err=apply(m.a||{},'B');if(err)try{c.send({type:'err',text:err})}catch(e){}persist();broadcast();render()}
+    }else{
+      if(m.type==='state'){G=m.G||null;S=m.S||S;MY=m.MY||[];NAMES=m.NAMES||NAMES;if(G&&sel>=0&&!canTap(sel))sel=-1;enterGame();render()}
+      if(m.type==='err')flash(String(m.text||'Not allowed'));
+    }
+  });
+  const lost=()=>{if(conn!==c)return;connected=false;setNet('Reconnecting…','bad');render();if(role==='guest')scheduleJoin(2000)};
+  c.on('close',lost);c.on('error',lost);
+}
+
+function startHost(){
+  if(!window.Peer){$('lobbyMsg').textContent='Could not load the connection library. Check the internet connection and reload.';return}
+  if(!code){code=Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');LS.set('sd-code',code)}
+  role='host';seat='A';LS.set('sd-role','host');
+  $('hostWait').classList.remove('hidden');$('codeBig').textContent=code;
+  setNet('Waiting for partner','');
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{setNet(connected?'Connected':'Waiting for partner',connected?'ok':'')});
+  peer.on('connection',c=>wire(c));
+  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'){setNet('Reconnecting…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,4000)}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){setNet('Offline, retrying…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,5000)}
+  });
+  if(G)enterGame();
+}
+function scheduleJoin(ms){clearTimeout(retryT);retryT=setTimeout(startJoin,ms)}
+function startJoin(){
+  if(!window.Peer){$('lobbyMsg').textContent='Could not load the connection library. Check the internet connection and reload.';return}
+  role='guest';seat='B';LS.set('sd-role','guest');LS.set('sd-code',code);
+  setNet('Connecting…','');
+  const go=()=>{
+    const c=peer.connect(PREFIX+code,{reliable:true});
+    wire(c);
+    setTimeout(()=>{if(!connected&&conn!==c){try{c.close()}catch(e){}scheduleJoin(3000)}},8000);
+  };
+  if(peer&&!peer.destroyed&&peer.open){go();return}
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=new Peer();
+  peer.on('open',go);
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Is the host\'s page open?';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}
+    else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}
+  });
+}
+function leave(){
+  if(peer)try{peer.destroy()}catch(e){}
+  peer=null;conn=null;connected=false;clearTimeout(retryT);
+  LS.set('sd-role','');LS.set('sd-code','');role=null;code=null;
+  if(LS.get('sd-game')&&false){}
+  $('game').classList.add('hidden');$('lobby').classList.remove('hidden');$('hostWait').classList.add('hidden');$('lobbyMsg').textContent='';
+  closeSheet('menu');
+}
+function enterGame(){$('lobby').classList.add('hidden');$('game').classList.remove('hidden')}
+
+// ---------- rendering ----------
+function canTap(i){
+  if(!G||G.found[i]||!connected&&role==='guest')return false;
+  if(G.status==='guess')return seat===other(G.turn)&&!G.by[G.turn][i];
+  if(G.status==='sudden')return true;
+  return false;
+}
+function fontFor(w){const n=w.length;return n<=5?'clamp(11px,3.6vw,17px)':n<=7?'clamp(10px,3vw,15px)':n<=9?'clamp(9px,2.6vw,13px)':'clamp(8px,2.2vw,12px)'}
+
+function renderBoard(){
+  const b=$('board');
+  if(!G){b.innerHTML='';return}
+  const over=G.status==='won'||G.status==='lost';
+  const key=G.keys[over&&showOther?other(seat):seat];
+  if(b.children.length!==25){b.innerHTML='';for(let i=0;i<25;i++){const c=document.createElement('button');c.className='c';c.dataset.i=i;c.innerHTML='<div class="k"></div><span></span><div class="tags"></div>';b.appendChild(c)}}
+  [...b.children].forEach((c,i)=>{
+    const w=G.words[i]||'';
+    c.querySelector('span').textContent=w;
+    c.style.fontSize=fontFor(w);
+    const dead=G.by.A[i]&&G.by.B[i]&&!isAgent(G,i);
+    c.className='c'+(G.found[i]?' ag':'')+(G.lost&&G.lost.i===i?' sin':'')+(dead&&!G.found[i]?' dead':'')+(sel===i?' sel':'')+(key[i]==='X'&&!G.found[i]?' kx':'');
+    c.querySelector('.k').className='k'+(key[i]!=='N'?' '+key[i]:'');
+    const tags=c.querySelector('.tags');tags.textContent='';
+    if(!G.found[i])for(const s of ['A','B'])if(G.by[s][i]){const t=document.createElement('i');t.textContent=nm(s).slice(0,1).toUpperCase();t.title='Bystander on '+nm(s)+"'s key";tags.appendChild(t)}
+    c.disabled=!canTap(i);
+    c.setAttribute('aria-label',w+(G.found[i]?', agent found':key[i]==='G'?', your agent':key[i]==='X'?', your assassin':''));
+  });
+  $('otherKeyWrap').classList.toggle('hidden',!over);
+  $('otherKey').textContent=showOther?'Show my key':"Show "+nm(other(seat))+"'s key";
+}
+function renderHud(){
+  $('who').textContent='You: '+nm(seat)+' · partner: '+nm(other(seat));
+  if(!G){$('hFound').textContent='–';$('hTurns').textContent='–';$('hMine').textContent='–';$('dots').innerHTML='';return}
+  $('hFound').textContent=foundCount(G)+' / 15';
+  $('hTurns').textContent=G.status==='sudden'?'0 ☠':Math.max(0,G.timer);
+  $('hMine').textContent=leftFor(G,seat);
+  $('dots').innerHTML=Array.from({length:G.timerMax},(_,i)=>'<i class="'+(i<G.timer?'':'u')+'"></i>').join('');
+}
+function setClueBar(main,w,n){
+  const bar=$('clueBar');bar.textContent='';
+  const t=document.createElement('div');t.className='t';
+  if(w){const s=document.createElement('div');s.style.fontSize='13px';s.textContent=main;const a=document.createElement('div');a.className='w';a.textContent=w;t.append(s,a);const nn=document.createElement('div');nn.className='n';nn.textContent=n;bar.append(t,nn)}
+  else{t.textContent=main;bar.append(t)}
+}
+let lastSig='';
+function renderAction(force){
+  const a=$('action');
+  const sig=[role,connected,!!G,G&&G.round,G&&G.status,G&&G.turn,G&&G.guesses,G&&G.timer,nm('A'),nm('B'),G&&G.clue&&G.clue.w].join('|');
+  if(!force&&sig===lastSig&&a.children.length)return;
+  lastSig=sig;a.innerHTML='';
+  const p=(txt,big)=>{const e=document.createElement('p');if(big)e.className='big';e.textContent=txt;a.appendChild(e);return e};
+  const btn=(txt,fn,pri)=>{const b=document.createElement('button');if(pri)b.className='pri';b.textContent=txt;b.onclick=fn;a.appendChild(b);return b};
+  if(!G){
+    setClueBar(role==='host'?'No game yet':'Waiting for '+nm('A'));
+    if(role==='host'){p(connected?'Your partner is here. Start a game!':'You can start already; your partner joins with code '+code+'.',true);btn('Set up a game',()=>openSheet('menu'),true)}
+    else p(connected?nm('A')+' will start the game, or start one yourself from the menu.':'Connecting to the host…');
+    return;
+  }
+  const me=seat,giver=G.turn;
+  if(G.status==='clue'){
+    if(giver===me){
+      setClueBar('Your turn to give a clue');
+      p('Your agents have a green frame. Give one word and a number.');
+      const r=document.createElement('div');r.className='row';
+      r.innerHTML='<input id="clueWord" placeholder="One-word clue" autocomplete="off" autocapitalize="characters" maxlength="24"><select id="clueNum">'+[1,2,3,4,5,6,7,8,9,0,'∞'].map(n=>'<option>'+n+'</option>').join('')+'</select>';
+      a.appendChild(r);
+      btn('Give clue',giveClue,true);
+      $('clueWord').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();giveClue()}});
+    }else{setClueBar('Waiting for '+nm(giver)+"'s clue…");p(nm(giver)+' is thinking of a clue for you.')}
+  }else if(G.status==='guess'){
+    const c=G.clue||{w:'?',n:'?'};
+    if(giver===me){setClueBar(nm(other(me))+' is guessing',c.w,c.n);p(G.guesses?nm(other(me))+' has found '+G.guesses+' so far.':'Waiting for the first guess.')}
+    else{
+      setClueBar(nm(giver)+"'s clue · tap a word",c.w,c.n);
+      p(G.guesses?'Good. Keep going or end the turn.':'Tap a card, then confirm. Guess at least once.');
+      const b=btn('End turn',()=>act({type:'end'}));b.disabled=!G.guesses;
+    }
+  }else if(G.status==='sudden'){
+    setClueBar('Sudden death: no more clues');
+    p('Guess '+nm(other(me))+"'s remaining agents. Any bystander or assassin loses. Talk it over first!",true);
+  }else if(G.status==='won'){
+    setClueBar('Mission accomplished! 🎉');
+    p('All 15 agents found with '+Math.max(0,G.timer)+' turn'+(G.timer===1?'':'s')+' to spare.',true);
+    btn('New game',()=>openSheet('menu'),true);
+  }else{
+    setClueBar(G.lost&&G.lost.why==='abandoned'?'Game abandoned':'Mission failed');
+    p((G.lost&&G.lost.why==='assassin'?'An assassin was hit. ':G.lost&&G.lost.why==='bystander'?'A bystander in sudden death. ':'')+foundCount(G)+' of 15 agents found.',true);
+    btn('Try again',()=>openSheet('menu'),true);
+  }
+}
+function renderLog(){const l=$('log');l.textContent='';for(const t of (G?.log||[]).slice(0,4)){const d=document.createElement('div');d.textContent=t;l.appendChild(d)}}
+function renderMenu(){
+  $('sW').textContent=S.w||0;$('sL').textContent=S.l||0;$('sS').textContent=S.streak||0;$('sB').textContent=S.best==null?'–':S.best+' turns';
+  const h=$('hist');h.textContent='';for(const x of (S.hist||[]).slice().reverse()){const i=document.createElement('i');i.className=x.r;i.textContent=x.r==='w'?x.t:'✕';i.title=x.d;h.appendChild(i)}
+  if(document.activeElement!==$('nA'))$('nA').value=NAMES.A||'';
+  if(document.activeElement!==$('nB'))$('nB').value=NAMES.B||'';
+  if(document.activeElement!==$('myWords'))$('myWords').value=MY.join('\n');
+  $('wCount').textContent=MY.length?MY.length+' saved':'';
+}
+function render(){renderHud();renderBoard();renderAction();renderLog();renderMenu()}
+
+// ---------- UI ----------
+let flashT=0;
+function flash(t){const s=$('clueBar');s.textContent=t;s.style.background='#ffd2c4';clearTimeout(flashT);flashT=setTimeout(()=>{s.style.background='';lastSig='';render()},1800)}
+function openSheet(id){$(id).classList.add('open');renderMenu()}
+function closeSheet(id){$(id).classList.remove('open');abandonArmed=false;$('newWarn').classList.add('hidden')}
+
+function giveClue(){
+  const w=$('clueWord').value.trim().replace(/\s+/g,' '),n=$('clueNum').value;
+  if(!w){flash('Type a one-word clue');return}
+  if(/\s/.test(w)){flash('One word only');return}
+  if(G.words.some(x=>x.toLowerCase()===w.toLowerCase())){flash('That word is on the board');return}
+  act({type:'clue',w,n});
+}
+$('board').addEventListener('click',e=>{
+  const c=e.target.closest('.c');if(!c||!G)return;
+  const i=+c.dataset.i;if(!canTap(i))return;
+  sel=i;renderBoard();$('cfTitle').textContent='Guess "'+G.words[i].toUpperCase()+'"?';openSheet('confirmSheet');
+});
+$('cfNo').onclick=()=>{sel=-1;closeSheet('confirmSheet');renderBoard()};
+$('cfYes').onclick=()=>{const i=sel;sel=-1;closeSheet('confirmSheet');if(i>=0&&canTap(i))act({type:'guess',i});renderBoard()};
+$('otherKey').onclick=()=>{showOther=!showOther;renderBoard()};
+$('menuBtn').onclick=()=>openSheet('menu');
+$('closeMenu').onclick=()=>closeSheet('menu');
+for(const id of ['menu','confirmSheet'])$(id).addEventListener('click',e=>{if(e.target.id===id){if(id==='confirmSheet'){sel=-1;renderBoard()}closeSheet(id)}});
+$('newBtn').onclick=()=>{
+  const langs=[...document.querySelectorAll('#langs input:checked')].map(x=>x.value);
+  if(!langs.length){flash('Pick at least one word list');return}
+  if(live(G)&&!abandonArmed){abandonArmed=true;$('newWarn').classList.remove('hidden');return}
+  showOther=false;sel=-1;act({type:'new',langs,max:+$('diff').value});closeSheet('menu');
+};
+$('saveNames').onclick=()=>{act({type:'names',A:$('nA').value.trim(),B:$('nB').value.trim()});flash('Names saved')};
+$('saveWords').onclick=()=>{const list=[...new Set($('myWords').value.split(/[\n,;]+/).map(w=>w.trim()).filter(w=>w&&w.length<=24))].slice(0,400);act({type:'words',list});flash(list.length+' words saved')};
+$('leaveBtn').onclick=leave;
+$('hostBtn').onclick=()=>{code=null;startHost()};
+$('joinBtn').onclick=()=>{const c=$('joinCode').value.trim().toUpperCase();if(c.length!==4){$('lobbyMsg').textContent='The code has 4 characters.';return}code=c;$('lobbyMsg').textContent='Connecting to '+c+'…';startJoin()};
+$('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click()});
+
+// Back to where we were after a reload.
+if(role==='host'&&code)startHost();
+else if(role==='guest'&&code){enterGame();startJoin()}
+render();
+}
+</script>
+</body>
+</html>
