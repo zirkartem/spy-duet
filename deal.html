@@ -522,6 +522,10 @@ function wire(c){
   const lost=()=>{if(conn!==c)return;connected=false;setNet('Reconnecting…','bad');render();if(role==='guest')scheduleJoin(2000)};
   c.on('close',lost);c.on('error',lost);
 }
+const PEERCFG={config:{iceServers:[
+  {urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}
+]}};
 function startHost(){
   if(!window.Peer){$('lobbyMsg').textContent='Could not load the connection library. Check the internet connection and reload.';return}
   const my=++gen;clearTimeout(retryT);
@@ -530,7 +534,7 @@ function startHost(){
   $('hostWait').classList.remove('hidden');$('codeBig').textContent=code;setNet('Setting up…','');$('hostMsg').textContent='Connecting to the matchmaking server…';
   clearTimeout(openT);openT=setTimeout(()=>{if(my===gen&&!(peer&&peer.open))$('hostMsg').textContent="Can't reach the matchmaking server from this browser. Open the page in Chrome or Safari instead, or start the game on the other device."},12000);
   if(peer)try{peer.destroy()}catch(e){}
-  const p=new Peer(PREFIX+code);peer=p;peerGuest=false;
+  const p=new Peer(PREFIX+code,PEERCFG);peer=p;peerGuest=false;
   p.on('open',()=>{if(my!==gen)return;clearTimeout(openT);if(!connected)$('hostMsg').textContent='Ready! Waiting for your partner to join with the code…';setNet(connected?'Connected':'Ready · waiting',connected?'ok':'')});
   p.on('connection',c=>{if(my===gen)wire(c)});
   p.on('disconnected',()=>setTimeout(()=>{if(my===gen&&!p.destroyed)try{p.reconnect()}catch(e){}},1500));
@@ -553,7 +557,7 @@ function startJoin(){
   const go=()=>{if(my!==gen)return;const c=peer.connect(PREFIX+code,{reliable:true});wire(c);setTimeout(()=>{if(my===gen&&!connected&&conn!==c){try{c.close()}catch(e){}scheduleJoin(3000)}},8000)};
   if(peer&&!peer.destroyed&&peer.open&&peerGuest){go();return}
   if(peer)try{peer.destroy()}catch(e){}
-  peer=new Peer();peerGuest=true;peer.on('open',go);
+  peer=new Peer(PEERCFG);peerGuest=true;peer.on('open',go);
   peer.on('error',e=>{if(my!==gen)return;if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Check that the host screen says Ready. Retrying…';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}});
 }
 document.getElementById('lostBtn').onclick=()=>leave();
