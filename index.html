@@ -217,7 +217,7 @@ let seat=role==='guest'?'B':'A';
 // The host's copy is the real one; the guest gets it sent over.
 let G=null,S={w:0,l:0,streak:0,best:null,hist:[]},MY=[],NAMES={A:'',B:''};
 if(role==='host'){G=LS.json('sd-game',null);S=LS.json('sd-stats',S);MY=LS.json('sd-words',[]);NAMES=LS.json('sd-names',NAMES)}
-let peer=null,conn=null,connected=false,retryT=0;
+let gen=0,openT=0,peerGuest=false,peer=null,conn=null,connected=false,retryT=0;
 let sel=-1,abandonArmed=false,showOther=false;
 const nm=s=>(NAMES[s]||'').trim()||(s==='A'?'Player 1':'Player 2');
 
@@ -351,50 +351,42 @@ function wire(c){
 
 function startHost(){
   if(!window.Peer){$('lobbyMsg').textContent='Could not load the connection library. Check the internet connection and reload.';return}
+  const my=++gen;clearTimeout(retryT);
   if(!code){code=Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');LS.set('sd-code',code)}
-  role='host';seat='A';LS.set('sd-role','host');
-  $('hostWait').classList.remove('hidden');$('codeBig').textContent=code;
-  setNet('Setting up…','');$('hostMsg').textContent='Connecting to the matchmaking server…';clearTimeout(window.__openT);window.__openT=setTimeout(()=>{if(!peer||!peer.open)$('hostMsg').textContent="Can't reach the matchmaking server from this browser. Open the page in Chrome or Safari instead, or start the game on the other device."},12000);
+  role='host';seat='A';LS.set('sd-role','host');$('lobbyMsg').textContent='';
+  $('hostWait').classList.remove('hidden');$('codeBig').textContent=code;setNet('Setting up…','');$('hostMsg').textContent='Connecting to the matchmaking server…';
+  clearTimeout(openT);openT=setTimeout(()=>{if(my===gen&&!(peer&&peer.open))$('hostMsg').textContent="Can't reach the matchmaking server from this browser. Open the page in Chrome or Safari instead, or start the game on the other device."},12000);
   if(peer)try{peer.destroy()}catch(e){}
-  peer=new Peer(PREFIX+code);
-  peer.on('open',()=>{clearTimeout(window.__openT);if(!connected)$('hostMsg').textContent='Ready! Waiting for your partner to join with the code…';setNet(connected?'Connected':'Ready · waiting',connected?'ok':'')});
-  peer.on('connection',c=>wire(c));
-  peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
-  peer.on('error',e=>{
-    if(!connected)$('hostMsg').textContent='Connection problem ('+e.type+'), retrying…';
-    if(e.type==='unavailable-id'){setNet('Reconnecting…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,4000)}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){setNet('Offline, retrying…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,5000)}
+  const p=new Peer(PREFIX+code);peer=p;peerGuest=false;
+  p.on('open',()=>{if(my!==gen)return;clearTimeout(openT);if(!connected)$('hostMsg').textContent='Ready! Waiting for your partner to join with the code…';setNet(connected?'Connected':'Ready · waiting',connected?'ok':'')});
+  p.on('connection',c=>{if(my===gen)wire(c)});
+  p.on('disconnected',()=>setTimeout(()=>{if(my===gen&&!p.destroyed)try{p.reconnect()}catch(e){}},1500));
+  p.on('error',e=>{
+    if(my!==gen)return;
+    // A problem with one connection attempt (e.g. 'webrtc') doesn't affect the hosting itself.
+    if(['unavailable-id','network','server-error','socket-error','socket-closed'].includes(e.type)){
+      if(!connected)$('hostMsg').textContent='Connection problem ('+e.type+'), retrying…';
+      setNet(e.type==='unavailable-id'?'Reconnecting…':'Offline, retrying…','bad');clearTimeout(retryT);retryT=setTimeout(()=>{if(my===gen)startHost()},e.type==='unavailable-id'?4000:5000);
+    }else if(!connected)$('hostMsg').textContent='Your partner tried to connect but it failed ('+e.type+'). Make sure both devices are online, ideally on the same Wi-Fi, and join again.';
   });
   if(G)enterGame();
 }
-function scheduleJoin(ms){clearTimeout(retryT);retryT=setTimeout(startJoin,ms)}
+function scheduleJoin(ms){const my=gen;clearTimeout(retryT);retryT=setTimeout(()=>{if(my===gen&&role==='guest')startJoin()},ms)}
 function startJoin(){
   if(!window.Peer){$('lobbyMsg').textContent='Could not load the connection library. Check the internet connection and reload.';return}
-  role='guest';seat='B';LS.set('sd-role','guest');LS.set('sd-code',code);
-  setNet('Connecting…','');
-  const go=()=>{
-    const c=peer.connect(PREFIX+code,{reliable:true});
-    wire(c);
-    setTimeout(()=>{if(!connected&&conn!==c){try{c.close()}catch(e){}scheduleJoin(3000)}},8000);
-  };
-  if(peer&&!peer.destroyed&&peer.open){go();return}
+  if(!code)return;
+  const my=++gen;
+  role='guest';seat='B';LS.set('sd-role','guest');LS.set('sd-code',code);setNet('Connecting…','');
+  const go=()=>{if(my!==gen)return;const c=peer.connect(PREFIX+code,{reliable:true});wire(c);setTimeout(()=>{if(my===gen&&!connected&&conn!==c){try{c.close()}catch(e){}scheduleJoin(3000)}},8000)};
+  if(peer&&!peer.destroyed&&peer.open&&peerGuest){go();return}
   if(peer)try{peer.destroy()}catch(e){}
-  peer=new Peer();
-  peer.on('open',go);
-  peer.on('error',e=>{
-    if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Check that the host screen says "Ready". Retrying…';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}
-    else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}
-  });
+  peer=new Peer();peerGuest=true;peer.on('open',go);
+  peer.on('error',e=>{if(my!==gen)return;if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Check that the host screen says Ready. Retrying…';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}});
 }
 document.getElementById('lostBtn').onclick=()=>leave();
-function leave(){
-  if(peer)try{peer.destroy()}catch(e){}
-  peer=null;conn=null;connected=false;clearTimeout(retryT);
+function leave(){gen++;if(role==='guest'){G=LS.json('sd-game',null)}clearTimeout(retryT);clearTimeout(openT);if(peer)try{peer.destroy()}catch(e){}peer=null;peerGuest=false;conn=null;connected=false;
   LS.set('sd-role','');LS.set('sd-code','');role=null;code=null;
-  if(LS.get('sd-game')&&false){}
-  $('game').classList.add('hidden');$('lobby').classList.remove('hidden');$('hostWait').classList.add('hidden');$('lobbyMsg').textContent='';
-  closeSheet('menu');
-}
+  $('game').classList.add('hidden');$('lobby').classList.remove('hidden');$('hostWait').classList.add('hidden');$('lobbyMsg').textContent='';closeSheet('menu')}
 function enterGame(){$('lobby').classList.add('hidden');$('game').classList.remove('hidden')}
 
 // ---------- rendering ----------
