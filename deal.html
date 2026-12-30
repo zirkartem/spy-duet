@@ -96,6 +96,7 @@ button.mini{cursor:pointer}
 #log{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:1px}
 </style>
 <section id="game" class="hidden">
+  <div id="lostBar" class="hidden" style="display:flex;align-items:center;gap:10px;background:#7a3324;color:#fff;border-radius:12px;padding:8px 12px;font-weight:700"><span id="lostTxt" style="flex:1">Looking for the host…</span><button id="lostBtn" style="flex:0 0 auto;background:#fff;color:#222">Back to start</button></div>
   <div class="top"><div id="hero"></div><div class="bar"><h2 id="edTitle">Praha<small id="who"></small></h2><span id="net">…</span><button id="menuBtn" aria-label="Menu">☰</button></div></div>
   <div class="zone" id="oppZone">
     <div class="hd"><span class="nm" id="oppName">Partner</span><span class="chip" id="oppHand">✋ 0</span><span class="chip" id="oppBank">Bank 0M</span><span class="chip" id="oppSets">0/3 sets</span></div>
@@ -508,7 +509,8 @@ function act(a){
   if(role==='host'){const err=apply(a,'A');if(err){flash(err);return}persist();broadcast();render()}
   else{if(!conn||!connected){flash('Not connected to '+nm('A')+' yet');return}try{conn.send({type:'act',a})}catch(e){flash('Could not send, reconnecting…')}}
 }
-function setNet(text,cls){$('net').textContent=text;$('net').className=cls||'';$('connInfo').textContent=(role==='host'?'You host this game (code '+code+'). The game and scoreboard are kept on this phone.':'Joined game '+code+', hosted by '+nm('A')+'.')+' '+text+'.'}
+function lostBar(){const show=role==='guest'&&!connected;const b=document.getElementById('lostBar');if(!b)return;b.classList.toggle('hidden',!show);if(show)document.getElementById('lostTxt').textContent='Looking for game '+code+'. Is the other device hosting it? If both say Player 2, go back to start and host on one.'}
+function setNet(text,cls){lostBar();$('net').textContent=text;$('net').className=cls||'';$('connInfo').textContent=(role==='host'?'You host this game (code '+code+'). The game and scoreboard are kept on this phone.':'Joined game '+code+', hosted by '+nm('A')+'.')+' '+text+'.'}
 function wire(c){
   c.on('open',()=>{if(conn&&conn!==c)try{conn.close()}catch(e){}conn=c;connected=true;setNet('Connected','ok');
     if(role==='host'){$('hostMsg').textContent='Partner joined!';enterGame();broadcast()}else c.send({type:'hello'});render()});
@@ -543,6 +545,7 @@ function startJoin(){
   peer=new Peer();peer.on('open',go);
   peer.on('error',e=>{if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+" right now. Check that the host screen says Ready. Retrying…";setNet('Host not found, retrying…','bad');scheduleJoin(4000)}else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}});
 }
+document.getElementById('lostBtn').onclick=()=>leave();
 function leave(){if(peer)try{peer.destroy()}catch(e){}peer=null;conn=null;connected=false;clearTimeout(retryT);LS.set('pd-role','');LS.set('pd-code','');role=null;code=null;
   $('game').classList.add('hidden');$('lobby').classList.remove('hidden');$('hostWait').classList.add('hidden');$('lobbyMsg').textContent='';closeSheet('menu')}
 function enterGame(){$('lobby').classList.add('hidden');$('game').classList.remove('hidden')}

@@ -118,6 +118,7 @@ textarea{width:100%;min-height:90px}
 
 <!-- Game -->
 <section id="game" class="hidden" style="display:flex;flex-direction:column;gap:10px">
+  <div id="lostBar" class="hidden" style="display:flex;align-items:center;gap:10px;background:#7a3324;color:#fff;border-radius:12px;padding:8px 12px;font-weight:700"><span id="lostTxt" style="flex:1">Looking for the host…</span><button id="lostBtn" style="flex:0 0 auto;background:#fff;color:#222">Back to start</button></div>
   <header>
     <h1>Spy Duet<small id="who"></small></h1>
     <span id="net">…</span>
@@ -323,7 +324,8 @@ function act(a){
   if(role==='host'){const err=apply(a,'A');if(err){flash(err);return}persist();broadcast();render()}
   else{if(!conn||!connected){flash('Not connected to '+nm('A')+' yet');return}try{conn.send({type:'act',a})}catch(e){flash('Could not send, reconnecting…')}}
 }
-function setNet(text,cls){const n=$('net');n.textContent=text;n.className=cls||'';$('connInfo').textContent=(role==='host'?'You host this game (code '+code+'). The game and scoreboard are kept on this phone.':'Joined game '+code+' hosted by '+nm('A')+'.')+' '+text+'.'}
+function lostBar(){const show=role==='guest'&&!connected;const b=document.getElementById('lostBar');if(!b)return;b.classList.toggle('hidden',!show);if(show)document.getElementById('lostTxt').textContent='Looking for game '+code+'. Is the other device hosting it? If both say Player 2, go back to start and host on one.'}
+function setNet(text,cls){lostBar();const n=$('net');n.textContent=text;n.className=cls||'';$('connInfo').textContent=(role==='host'?'You host this game (code '+code+'). The game and scoreboard are kept on this phone.':'Joined game '+code+' hosted by '+nm('A')+'.')+' '+text+'.'}
 
 function wire(c){
   c.on('open',()=>{
@@ -384,6 +386,7 @@ function startJoin(){
     else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}
   });
 }
+document.getElementById('lostBtn').onclick=()=>leave();
 function leave(){
   if(peer)try{peer.destroy()}catch(e){}
   peer=null;conn=null;connected=false;clearTimeout(retryT);
