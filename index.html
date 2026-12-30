@@ -352,13 +352,14 @@ function startHost(){
   if(!code){code=Array.from({length:4},()=>ALPH[Math.floor(Math.random()*ALPH.length)]).join('');LS.set('sd-code',code)}
   role='host';seat='A';LS.set('sd-role','host');
   $('hostWait').classList.remove('hidden');$('codeBig').textContent=code;
-  setNet('Waiting for partner','');
+  setNet('Setting up…','');$('hostMsg').textContent='Connecting to the matchmaking server…';clearTimeout(window.__openT);window.__openT=setTimeout(()=>{if(!peer||!peer.open)$('hostMsg').textContent="Can't reach the matchmaking server from this browser. Open the page in Chrome or Safari instead, or start the game on the other device."},12000);
   if(peer)try{peer.destroy()}catch(e){}
   peer=new Peer(PREFIX+code);
-  peer.on('open',()=>{setNet(connected?'Connected':'Waiting for partner',connected?'ok':'')});
+  peer.on('open',()=>{clearTimeout(window.__openT);if(!connected)$('hostMsg').textContent='Ready! Waiting for your partner to join with the code…';setNet(connected?'Connected':'Ready · waiting',connected?'ok':'')});
   peer.on('connection',c=>wire(c));
   peer.on('disconnected',()=>{setTimeout(()=>{try{peer.reconnect()}catch(e){}},1500)});
   peer.on('error',e=>{
+    if(!connected)$('hostMsg').textContent='Connection problem ('+e.type+'), retrying…';
     if(e.type==='unavailable-id'){setNet('Reconnecting…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,4000)}
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed'){setNet('Offline, retrying…','bad');clearTimeout(retryT);retryT=setTimeout(startHost,5000)}
   });
@@ -379,7 +380,7 @@ function startJoin(){
   peer=new Peer();
   peer.on('open',go);
   peer.on('error',e=>{
-    if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Is the host\'s page open?';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}
+    if(e.type==='peer-unavailable'){$('lobbyMsg').textContent='No game with code '+code+' right now. Check that the host screen says "Ready". Retrying…';setNet('Host not found, retrying…','bad');scheduleJoin(4000)}
     else{setNet('Offline, retrying…','bad');scheduleJoin(5000)}
   });
 }
