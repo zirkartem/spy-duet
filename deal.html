@@ -179,6 +179,25 @@ button.mini{cursor:pointer}
 .rules{font-size:14px;color:var(--mute);margin:0;padding-left:18px}
 .rules li{margin-bottom:4px}
 </style>
+
+<style>
+/* Calmer cards: plain frame, plain lettering, fewer decorations */
+body{--cardEdge:#c9a14a}body[data-ed=czechia]{--cardEdge:#11457e}body[data-ed=ukraine]{--cardEdge:#0057b7}
+.card,.card.money{border-width:2px!important;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(var(--cardEdge),var(--cardEdge)) border-box}
+.card .em,.card .ico .grp svg,.card.act .band::after,.note .thr,.note .wm,.note .sm{display:none}
+.card .band{font:800 12.5px/1.1 "Alegreya Sans",sans-serif;text-shadow:none}
+.card .band small{font-size:10px;opacity:.85}
+.card .ico .grp{font-size:11px;color:#666}
+.card .rent{font-size:11px;color:#444}
+.card .txt{font-size:10.5px;color:#333;line-height:1.15}
+.card.wildc .ico,.card.multic .ico{display:block!important;text-align:center;padding:6px 4px 26px!important;font-size:10.5px!important;color:#333!important;line-height:1.15!important}
+.card .rent{white-space:nowrap;display:block;text-align:right;padding:0 6px 9px 30px;font-size:11px}
+.note{background:linear-gradient(170deg,var(--nl) 0 55%,color-mix(in srgb,var(--nc) 55%,var(--nl)) 100%)}
+.note .v{text-shadow:none;font:800 36px/1 "Alegreya Sans",sans-serif}
+.note .u{font-size:12px}
+.note .bl{opacity:.75}
+.note .ft{font:800 9px/1.1 "Alegreya Sans",sans-serif;opacity:.9}
+</style>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 <div class="sheet soft" id="prompt"><div class="in" id="promptIn"></div></div>
 <div class="sheet" id="menu"><div class="in">
@@ -619,7 +638,7 @@ function noteHTML(v){
 function cardHTML(id,extra){
   const c=CD(id);if(!c)return '';const cls='card'+(extra?' '+extra:'');const val=c.v?`<div class="val">${c.v}M</div>`:'';const em=`<div class="em">${EMB[ED_KEY]}</div>`;
   if(c.k==='money')return `<button class="${cls} money" data-id="${id}" aria-label="${c.v}M">${noteHTML(c.v)}</button>`;
-  if(c.k==='prop'){const k=COL[c.c];return `<button class="${cls} propc" data-id="${id}" style="--c:${k.hex}"><div class="band${k.lt?' lt':''}">${esc(c.n)}${c.n2?`<small>${esc(c.n2)}</small>`:''}</div><div class="ico">${c.c==='rail'?ICON.rail:c.c==='util'?ICON.util:`<span class="grp">${EMB[ED_KEY]}${esc(cname(c.c))}</span>`}</div><div class="rent">${k.rent.map((r,i)=>`${i+1}:<b>${r}M</b>`).join(' ')}</div>${val}</button>`}
+  if(c.k==='prop'){const k=COL[c.c];return `<button class="${cls} propc" data-id="${id}" style="--c:${k.hex}"><div class="band${k.lt?' lt':''}">${esc(c.n)}${c.n2?`<small>${esc(c.n2)}</small>`:''}</div><div class="ico">${c.c==='rail'?ICON.rail:c.c==='util'?ICON.util:`<span class="grp">${EMB[ED_KEY]}${esc(cname(c.c))}</span>`}</div><div class="rent" title="Rent by number of cards"><b>${k.rent.join(' · ')}M</b></div>${val}</button>`}
   if(c.k==='wild'){if(c.multi)return `<button class="${cls} multic" data-id="${id}"><div class="band">Rainbow</div><div class="ico" style="color:#555;padding:4px;line-height:1.15">Counts as any colour.<br>No cash value.</div></button>`;
     const [a,b]=c.cs;return `<button class="${cls} wildc" data-id="${id}" style="--c:${COL[a].hex};--c2:${COL[b].hex}"><div class="band">Wildcard</div><div class="ico" style="color:#555;padding:4px;line-height:1.15">Counts as<br><b style="color:${COL[a].hex==='#f4d03f'?'#a07d00':COL[a].hex}">${esc(cname(a))}</b><br>or <b style="color:${COL[b].hex==='#f4d03f'?'#a07d00':COL[b].hex}">${esc(cname(b))}</b></div>${val}</button>`}
   if(c.k==='rent'){if(c.any)return `<button class="${cls} rentc rentany act" data-id="${id}"><div class="band">Rent · any</div><div class="ico"><div class="disc">RENT</div></div><div class="txt">One colour you own</div>${val}</button>`;
