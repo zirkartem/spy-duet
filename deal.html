@@ -204,6 +204,7 @@ body{--cardEdge:#c9a14a}body[data-ed=czechia]{--cardEdge:#11457e}body[data-ed=uk
   <div class="row" style="align-items:center"><h3 style="flex:1">Menu</h3><button id="closeMenu" style="flex:0 0 auto">Close</button></div>
   <h3 style="font-size:17px">New game</h3>
   <div class="edPick" id="edPick"></div>
+  <label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="safeSets" checked style="width:22px;height:22px;min-height:0"> Complete sets can't be used to pay</label>
   <button class="pri" id="newBtn">Deal a new game</button>
   <p class="hidden" id="newWarn">A game is running. Tap again to abandon it.</p>
   <h3 style="font-size:17px">Scoreboard</h3>
@@ -220,6 +221,7 @@ body{--cardEdge:#c9a14a}body[data-ed=czechia]{--cardEdge:#11457e}body[data-ed=uk
     <li>Your turn: you draw 2 cards (5 if your hand is empty), then play up to <b>3 cards</b>: properties to your table, money or actions to your bank, or actions to use them.</li>
     <li>Rent: charge your opponent for one colour you own. Double the Rent doubles it (uses 2 plays).</li>
     <li>When you owe money you pay from your bank and table, never your hand. No change is given. If you can't cover it, you pay everything you have.</li>
+    <li>Complete sets are safe: they can't be used to pay (unless you untick that when dealing a new game). Only a Deal Breaker can take them.</li>
     <li>"No!" cards cancel an action against you, and can cancel another "No!".</li>
     <li>Wildcards can be moved between colours on your turn for free: tap one on your table.</li>
     <li>Houses (+3M) and hotels (+4M) go on complete sets, not on stations or utilities.</li>
@@ -412,8 +414,10 @@ function winCheck(g){
     S={A:S.A||0,B:S.B||0,n:(S.n||0)+1,hist:[{d:today(),w:s,ed:g.ed}].concat(S.hist||[]).slice(0,30)};S[s]++;return;
   }
 }
+// Cards that may be used to pay: with safe sets on (the default), complete sets and their buildings stay put.
+function payable(g,s){if(g.safe===false)return assets(g,s);const full=new Set(piles(g,s).filter(p=>p.full).flatMap(p=>p.cards));return g.bank[s].concat(g.props[s].filter(id=>!full.has(id)))}
 function payOrDone(g,from,to,amount,why){
-  const tot=sum(assets(g,from));
+  const tot=sum(payable(g,from));
   if(tot<=0){log(g,nm(from)+' has nothing to pay with');g.pend=null;return}
   g.pend={kind:'pay',from,to,amount,why};
 }
@@ -438,7 +442,7 @@ function apply(a,actor){
   if(a.type==='new'){
     const ed=ED[a.ed]?a.ed:'prague';useEd(ed);
     const first=G&&G.first==='A'?'B':'A';
-    const g={ed,round:(G?.round||0)+1,deck:shuffle(CARDS.map(c=>c.id)),disc:[],hands:{A:[],B:[]},bank:{A:[],B:[]},props:{A:[],B:[]},wc:{},builds:{A:{},B:{}},turn:first,first,plays:0,phase:'play',pend:null,win:null,log:[]};
+    const g={ed,safe:a.safe!==false,round:(G?.round||0)+1,deck:shuffle(CARDS.map(c=>c.id)),disc:[],hands:{A:[],B:[]},bank:{A:[],B:[]},props:{A:[],B:[]},wc:{},builds:{A:{},B:{}},turn:first,first,plays:0,phase:'play',pend:null,win:null,log:[]};
     for(let i=0;i<5;i++){draw(g,'A',1);draw(g,'B',1)}
     log(g,'New '+ED[ed].sub+' game');startTurn(g,first);G=g;return;
   }
@@ -453,9 +457,9 @@ function apply(a,actor){
   }
   if(a.type==='pay'){
     const p=g.pend;if(!p||p.kind!=='pay'||p.from!==actor)return 'Nothing to pay';
-    const ids=[...new Set(a.ids||[])],own=new Set(assets(g,actor));
+    const ids=[...new Set(a.ids||[])],own=new Set(payable(g,actor));
     if(!ids.every(id=>own.has(id)))return 'Those cards are not yours';
-    const valued=assets(g,actor).filter(id=>CD(id).v>0);
+    const valued=payable(g,actor).filter(id=>CD(id).v>0);
     if(sum(ids)<p.amount&&!valued.every(id=>ids.includes(id)))return 'Not enough: pick more, or everything you have';
     for(const id of ids){const w=takeTable(g,actor,id);const c=CD(id);if(c.k==='prop'||c.k==='wild')g.props[p.to].push(id);else g.bank[p.to].push(id)}
     fixBuilds(g,actor);log(g,nm(actor)+' paid '+sum(ids)+'M'+(ids.length?' ('+ids.map(cardLabel).join(', ')+')':''));g.pend=null;winCheck(g);return;
@@ -713,11 +717,11 @@ function renderPrompt(){
     if(has)$('pNo').onclick=()=>act({type:'respond',use:'no'});$('pOk').onclick=()=>act({type:'respond',use:'ok'});return;
   }
   if(kind==='pay'){
-    const ids=assets(G,me).filter(id=>CD(id).v>0||CD(id).k==='wild');
-    const total=sum(assets(G,me));
+    const ids=payable(G,me).filter(id=>CD(id).v>0||CD(id).k==='wild');
+    const total=sum(payable(G,me));
     const draw=()=>{const t=sum([...paySel]);$('payTot').textContent=t+'M of '+p.amount+'M';$('payGo').disabled=!(t>=p.amount||ids.filter(i=>CD(i).v>0).every(i=>paySel.has(i)));
       box.querySelectorAll('.pick .card').forEach(e=>e.classList.toggle('sel',paySel.has(+e.dataset.id)))};
-    box.innerHTML=`<h3>Pay ${p.amount}M</h3><p>${esc(p.why)} to ${esc(nm(p.to))}. Tap cards from your bank and table. No change is given.${total<p.amount?' You have only '+total+'M in total, so you pay everything.':''}</p>
+    box.innerHTML=`<h3>Pay ${p.amount}M</h3><p>${esc(p.why)} to ${esc(nm(p.to))}. Tap cards from your bank and table. No change is given.${total<p.amount?' You have only '+total+'M you can pay with, so you pay everything.':''}</p>
     <div class="pick">${ids.map(id=>cardHTML(id)).join('')}</div><div class="row" style="align-items:center"><span class="tot" id="payTot"></span><button class="pri" id="payGo" style="flex:0 0 auto">Pay</button></div>`;
     box.querySelectorAll('.pick .card').forEach(e=>e.onclick=()=>{const id=+e.dataset.id;paySel.has(id)?paySel.delete(id):paySel.add(id);draw()});
     $('payGo').onclick=()=>act({type:'pay',ids:[...paySel]});draw();return;
@@ -797,7 +801,7 @@ $('menu').addEventListener('click',e=>{if(e.target.id==='menu')closeSheet('menu'
 $('menuBtn').onclick=()=>{renderMenu();$('menu').classList.add('open')};
 $('closeMenu').onclick=()=>closeSheet('menu');
 $('edPick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pickEd=b.dataset.ed;LS.set('pd-ed',pickEd);renderMenu()});
-$('newBtn').onclick=()=>{if(G&&G.phase!=='over'&&!abandonArmed){abandonArmed=true;$('newWarn').classList.remove('hidden');return}closeSheet('menu');act({type:'new',ed:pickEd})};
+$('newBtn').onclick=()=>{if(G&&G.phase!=='over'&&!abandonArmed){abandonArmed=true;$('newWarn').classList.remove('hidden');return}closeSheet('menu');act({type:'new',ed:pickEd,safe:$('safeSets').checked})};
 $('saveNames').onclick=()=>{act({type:'names',A:$('nA').value.trim(),B:$('nB').value.trim()});flash('Names saved')};
 $('leaveBtn').onclick=leave;
 $('hostBtn').onclick=()=>{code=null;startHost()};
