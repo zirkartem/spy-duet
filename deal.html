@@ -222,7 +222,7 @@ body{--cardEdge:#c9a14a}body[data-ed=czechia]{--cardEdge:#11457e}body[data-ed=uk
     <li>Rent: charge your opponent for one colour you own. Double the Rent doubles it (uses 2 plays).</li>
     <li>When you owe money you pay from your bank and table, never your hand. No change is given. If you can't cover it, you pay everything you have.</li>
     <li>Complete sets are safe: they can't be used to pay (unless you untick that when dealing a new game). Only a Deal Breaker can take them.</li>
-    <li>"No!" cards cancel an action against you, and can cancel another "No!".</li>
+    <li>"No!" cards cancel an action against you. A "No!" cannot be answered with another "No!".</li>
     <li>Wildcards can be moved between colours on your turn for free: tap one on your table.</li>
     <li>Houses (+3M) and hotels (+4M) go on complete sets, not on stations or utilities.</li>
     <li>At the end of your turn you may hold at most 7 cards.</li>
@@ -269,7 +269,7 @@ const ED={
 const SHORT={deal:'Steal a complete set.',no:'Cancel an action against you.',sly:'Steal 1 property, not from a full set.',forced:'Swap a property with theirs.',debt:'Opponent pays you 5M.',bday:'Opponent pays you 2M.',dbl:'With rent: double it.',house:'+3M on a full set.',hotel:'+4M on a set with a house.',go:'Draw 2 cards.'};
 const ACTS={
   deal:{t:'Deal Breaker',d:'Steal a complete set, buildings included.',v:5,n:2},
-  no:{t:'No!',d:'Cancel an action played against you. Cancels another No!',v:4,n:3},
+  no:{t:'No!',d:'Cancel an action played against you. It cannot be answered with another No!',v:4,n:3},
   sly:{t:'Sly Deal',d:'Steal one property that is not in a complete set.',v:3,n:3},
   forced:{t:'Forced Deal',d:'Swap one of your properties for one of theirs. Not from complete sets.',v:3,n:3},
   debt:{t:'Debt Collector',d:'Your opponent pays you 5M.',v:3,n:3},
@@ -451,7 +451,7 @@ function apply(a,actor){
   if(a.type==='respond'){
     const p=g.pend;if(!p||p.kind!=='no'||p.wait!==actor)return 'Nothing to answer';
     if(a.use==='no'){const id=g.hands[actor].find(x=>CD(x).k==='act'&&CD(x).a==='no');if(id==null)return 'You have no '+ED[ED_KEY].no;
-      takeHand(g,actor,id);g.disc.push(id);p.canc=!p.canc;p.wait=other(actor);log(g,nm(actor)+' says '+ED[ED_KEY].no);return}
+      takeHand(g,actor,id);g.disc.push(id);g.pend=null;log(g,nm(actor)+' says '+ED[ED_KEY].no+' The '+p.label.split(':')[0].toLowerCase()+' is cancelled');return}
     if(p.canc){g.pend=null;log(g,'The '+p.label.split(':')[0].toLowerCase()+' was cancelled')}else resolve(g,p.act);
     winCheck(g);return;
   }
